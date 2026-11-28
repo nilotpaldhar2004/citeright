@@ -1,0 +1,334 @@
+{
+  "generated_at": "2026-11-26 05:28:32",
+  "thresholds": {
+    "dense": 0.35,
+    "hybrid_rrf": 0.35,
+    "hybrid_rerank": 0.81
+  },
+  "generator": "openai-compatible:openai/gpt-oss-20b",
+  "n_answerable": 20,
+  "n_unanswerable": 5,
+  "n_chunks": 26,
+  "retrieval": [
+    {
+      "Configuration": "Baseline 1: Dense-Only (MiniLM)",
+      "Hit Rate@6": 1.0,
+      "MRR@6": 1.0,
+      "Page-Citation Precision": 1.0,
+      "Unanswerable Refusal Accuracy (%)": 40.0,
+      "Answerable False-Refusal (%)": 0.0,
+      "Mean Latency (ms/query)": 9.5
+    },
+    {
+      "Configuration": "Baseline 2: Hybrid (Dense + BM25 RRF)",
+      "Hit Rate@6": 1.0,
+      "MRR@6": 1.0,
+      "Page-Citation Precision": 1.0,
+      "Unanswerable Refusal Accuracy (%)": 40.0,
+      "Answerable False-Refusal (%)": 0.0,
+      "Mean Latency (ms/query)": 9.7
+    },
+    {
+      "Configuration": "Full Pipeline: Hybrid RRF + Cross-Encoder",
+      "Hit Rate@6": 1.0,
+      "MRR@6": 1.0,
+      "Page-Citation Precision": 1.0,
+      "Unanswerable Refusal Accuracy (%)": 100.0,
+      "Answerable False-Refusal (%)": 10.0,
+      "Mean Latency (ms/query)": 34.4
+    }
+  ],
+  "details": {
+    "dense": {
+      "missed_question_ids": [],
+      "false_refusal_ids": []
+    },
+    "hybrid_rrf": {
+      "missed_question_ids": [],
+      "false_refusal_ids": []
+    },
+    "hybrid_rerank": {
+      "missed_question_ids": [],
+      "false_refusal_ids": [
+        "Q10",
+        "Q15"
+      ]
+    }
+  },
+  "generation": {
+    "mode": "hybrid_rerank",
+    "generator": "openai-compatible:openai/gpt-oss-20b",
+    "n_answerable": 20,
+    "answer_rate_pct": 90.0,
+    "citation_page_accuracy_pct": 90.0,
+    "model_cited_pct": 90.0,
+    "llm_answer_pct": 90.0,
+    "fact_hit_pct": 90.0,
+    "mean_fact_recall": 0.887,
+    "e2e_refusal_accuracy_pct": 100.0,
+    "mean_generation_ms": 1810.7,
+    "mean_end_to_end_ms": 1854.7
+  },
+  "generation_rows": [
+    {
+      "id": "Q01",
+      "answered": true,
+      "page_correct": true,
+      "model_cited": true,
+      "source": "llm",
+      "fact_recall": 1.0,
+      "fact_hit": true,
+      "generation_ms": 362.3,
+      "latency_ms": 402.3,
+      "reference": "Up to 3 days per week.",
+      "answer": "Eligible employees may work remotely up to 3 days per week by default. [remote_work_expense_policy.pdf, p.1]"
+    },
+    {
+      "id": "Q02",
+      "answered": true,
+      "page_correct": true,
+      "model_cited": true,
+      "source": "llm",
+      "fact_recall": 1.0,
+      "fact_hit": true,
+      "generation_ms": 121.0,
+      "latency_ms": 156.9,
+      "reference": "90 days of continuous service.",
+      "answer": "Employees must have completed 90 days of continuous service before becoming eligible for remote work. [remote_work_expense_policy.pdf, p.1]"
+    },
+    {
+      "id": "Q03",
+      "answered": true,
+      "page_correct": true,
+      "model_cited": true,
+      "source": "llm",
+      "fact_recall": 1.0,
+      "fact_hit": true,
+      "generation_ms": 121.1,
+      "latency_ms": 150.6,
+      "reference": "USD 600, claimed within 60 days of approval.",
+      "answer": "The one\u2011time home office stipend is USD\u202f600, and it must be claimed within 60 days of the remote arrangement approval date. [remote_work_expense_policy.pdf, p.2]"
+    },
+    {
+      "id": "Q04",
+      "answered": true,
+      "page_correct": true,
+      "model_cited": true,
+      "source": "llm",
+      "fact_recall": 1.0,
+      "fact_hit": true,
+      "generation_ms": 125.2,
+      "latency_ms": 155.3,
+      "reference": "Up to USD 50 per month.",
+      "answer": "The monthly internet reimbursement limit for remote employees is USD\u202f50 per month. [remote_work_expense_policy.pdf, p.2]"
+    },
+    {
+      "id": "Q05",
+      "answered": true,
+      "page_correct": true,
+      "model_cited": true,
+      "source": "llm",
+      "fact_recall": 0.75,
+      "fact_hit": true,
+      "generation_ms": 352.9,
+      "latency_ms": 389.0,
+      "reference": "Within 30 days of incurring the expense.",
+      "answer": "Expense reports must be submitted in Concur within 30 days of the date the expense was incurred. [remote_work_expense_policy.pdf, p.3]"
+    },
+    {
+      "id": "Q06",
+      "answered": true,
+      "page_correct": true,
+      "model_cited": true,
+      "source": "llm",
+      "fact_recall": 1.0,
+      "fact_hit": true,
+      "generation_ms": 162.1,
+      "latency_ms": 200.4,
+      "reference": "USD 95 per day.",
+      "answer": "The daily meal per diem for international business trips is USD\u202f95 per day. [remote_work_expense_policy.pdf, p.3]"
+    },
+    {
+      "id": "Q07",
+      "answered": true,
+      "page_correct": true,
+      "model_cited": true,
+      "source": "llm",
+      "fact_recall": 1.0,
+      "fact_hit": true,
+      "generation_ms": 109.8,
+      "latency_ms": 147.7,
+      "reference": "The Chief Financial Officer (CFO).",
+      "answer": "An expense of USD\u202f3,000 must be approved by the Chief Financial Officer (CFO). [remote_work_expense_policy.pdf, p.4]"
+    },
+    {
+      "id": "Q08",
+      "answered": true,
+      "page_correct": true,
+      "model_cited": true,
+      "source": "llm",
+      "fact_recall": 1.0,
+      "fact_hit": true,
+      "generation_ms": 119.3,
+      "latency_ms": 148.8,
+      "reference": "Every 90 days.",
+      "answer": "Exception IAM access keys must be rotated every 90 days. [aws_cloud_security_incident_sop.pdf, p.1]"
+    },
+    {
+      "id": "Q09",
+      "answered": true,
+      "page_correct": true,
+      "model_cited": true,
+      "source": "llm",
+      "fact_recall": 1.0,
+      "fact_hit": true,
+      "generation_ms": 557.2,
+      "latency_ms": 608.4,
+      "reference": "Only through AWS Systems Manager Session Manager.",
+      "answer": "Administrators reach servers only through AWS Systems Manager Session Manager, which replaces direct SSH access. [aws_cloud_security_incident_sop.pdf, p.2]"
+    },
+    {
+      "id": "Q10",
+      "answered": false,
+      "page_correct": false,
+      "model_cited": false,
+      "source": "refusal",
+      "fact_recall": 0.0,
+      "fact_hit": false,
+      "generation_ms": 0.0,
+      "latency_ms": 57.7,
+      "reference": "TLS 1.2 or higher.",
+      "answer": "I cannot find verified information about this in the uploaded documents."
+    },
+    {
+      "id": "Q11",
+      "answered": true,
+      "page_correct": true,
+      "model_cited": true,
+      "source": "llm",
+      "fact_recall": 1.0,
+      "fact_hit": true,
+      "generation_ms": 437.2,
+      "latency_ms": 485.0,
+      "reference": "400 days.",
+      "answer": "CloudTrail logs are retained for 400 days. [aws_cloud_security_incident_sop.pdf, p.3]"
+    },
+    {
+      "id": "Q12",
+      "answered": true,
+      "page_correct": true,
+      "model_cited": true,
+      "source": "llm",
+      "fact_recall": 1.0,
+      "fact_hit": true,
+      "generation_ms": 420.3,
+      "latency_ms": 480.0,
+      "reference": "Within 7 days.",
+      "answer": "Critical vulnerabilities must be patched within 7 days. [aws_cloud_security_incident_sop.pdf, p.3]"
+    },
+    {
+      "id": "Q13",
+      "answered": true,
+      "page_correct": true,
+      "model_cited": true,
+      "source": "llm",
+      "fact_recall": 1.0,
+      "fact_hit": true,
+      "generation_ms": 166.9,
+      "latency_ms": 212.5,
+      "reference": "Within 15 minutes.",
+      "answer": "Acknowledgement target for a SEV\u20111 incident is to acknowledge within 15 minutes. [aws_cloud_security_incident_sop.pdf, p.4]"
+    },
+    {
+      "id": "Q14",
+      "answered": true,
+      "page_correct": true,
+      "model_cited": true,
+      "source": "llm",
+      "fact_recall": 1.0,
+      "fact_hit": true,
+      "generation_ms": 4472.5,
+      "latency_ms": 4519.5,
+      "reference": "Within 72 hours.",
+      "answer": "Affected customers must be notified within 72 hours of confirming a personal\u2011data breach. [aws_cloud_security_incident_sop.pdf, p.4]"
+    },
+    {
+      "id": "Q15",
+      "answered": false,
+      "page_correct": false,
+      "model_cited": false,
+      "source": "refusal",
+      "fact_recall": 0.0,
+      "fact_hit": false,
+      "generation_ms": 0.0,
+      "latency_ms": 54.0,
+      "reference": "99.95 percent.",
+      "answer": "I cannot find verified information about this in the uploaded documents."
+    },
+    {
+      "id": "Q16",
+      "answered": true,
+      "page_correct": true,
+      "model_cited": true,
+      "source": "llm",
+      "fact_recall": 1.0,
+      "fact_hit": true,
+      "generation_ms": 5215.0,
+      "latency_ms": 5260.1,
+      "reference": "Sundays from 02:00 to 04:00 UTC.",
+      "answer": "Scheduled maintenance windows occur on Sundays from 02:00 to 04:00\u202fUTC. [product_api_sla_guide.pdf, p.1]"
+    },
+    {
+      "id": "Q17",
+      "answered": true,
+      "page_correct": true,
+      "model_cited": true,
+      "source": "llm",
+      "fact_recall": 1.0,
+      "fact_hit": true,
+      "generation_ms": 3293.2,
+      "latency_ms": 3339.1,
+      "reference": "100 requests per minute.",
+      "answer": "Rate limit for the Standard plan: 100 requests per minute. [product_api_sla_guide.pdf, p.2]"
+    },
+    {
+      "id": "Q18",
+      "answered": true,
+      "page_correct": true,
+      "model_cited": true,
+      "source": "llm",
+      "fact_recall": 1.0,
+      "fact_hit": true,
+      "generation_ms": 6345.8,
+      "latency_ms": 6393.1,
+      "reference": "Below 300 ms.",
+      "answer": "p95 latency below 300\u202fms. [product_api_sla_guide.pdf, p.2]"
+    },
+    {
+      "id": "Q19",
+      "answered": true,
+      "page_correct": true,
+      "model_cited": true,
+      "source": "llm",
+      "fact_recall": 1.0,
+      "fact_hit": true,
+      "generation_ms": 6441.5,
+      "latency_ms": 6490.9,
+      "reference": "25 percent of the monthly fee.",
+      "answer": "The service credit for a monthly uptime of 98.5 percent is 25 percent of the monthly fee. [product_api_sla_guide.pdf, p.3]"
+    },
+    {
+      "id": "Q20",
+      "answered": true,
+      "page_correct": true,
+      "model_cited": true,
+      "source": "llm",
+      "fact_recall": 1.0,
+      "fact_hit": true,
+      "generation_ms": 7390.1,
+      "latency_ms": 7443.5,
+      "reference": "60 minutes.",
+      "answer": "Access tokens expire after 60 minutes. [product_api_sla_guide.pdf, p.4]"
+    }
+  ]
+}

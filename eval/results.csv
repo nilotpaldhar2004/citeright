@@ -1,0 +1,4 @@
+Configuration,Hit Rate@6,MRR@6,Page-Citation Precision,Unanswerable Refusal Accuracy (%),Answerable False-Refusal (%),Mean Latency (ms/query)
+Baseline 1: Dense-Only (MiniLM),1.0,1.0,1.0,40.0,0.0,9.5
+Baseline 2: Hybrid (Dense + BM25 RRF),1.0,1.0,1.0,40.0,0.0,9.7
+Full Pipeline: Hybrid RRF + Cross-Encoder,1.0,1.0,1.0,100.0,10.0,34.4

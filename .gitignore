@@ -1,0 +1,11 @@
+__pycache__/
+*.pyc
+.venv/
+.env
+.pytest_cache/
+.ipynb_checkpoints/
+data/*
+!data/.gitkeep
+*.sqlite3
+*.zip
+.DS_Store

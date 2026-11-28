@@ -1,0 +1,227 @@
+[
+  {
+    "id": "Q01",
+    "question": "How many days per week can eligible employees work remotely by default?",
+    "answerable": true,
+    "doc_name": "remote_work_expense_policy.pdf",
+    "page_num": 1,
+    "reference_answer": "Up to 3 days per week.",
+    "evidence": "up to 3 days per week"
+  },
+  {
+    "id": "Q02",
+    "question": "How long must an employee have served before becoming eligible for remote work?",
+    "answerable": true,
+    "doc_name": "remote_work_expense_policy.pdf",
+    "page_num": 1,
+    "reference_answer": "90 days of continuous service.",
+    "evidence": "completed 90 days of continuous service"
+  },
+  {
+    "id": "Q03",
+    "question": "What is the one-time home office stipend and how long do I have to claim it?",
+    "answerable": true,
+    "doc_name": "remote_work_expense_policy.pdf",
+    "page_num": 2,
+    "reference_answer": "USD 600, claimed within 60 days of approval.",
+    "evidence": "one-time home office stipend of USD 600"
+  },
+  {
+    "id": "Q04",
+    "question": "What is the monthly internet reimbursement limit for remote employees?",
+    "answerable": true,
+    "doc_name": "remote_work_expense_policy.pdf",
+    "page_num": 2,
+    "reference_answer": "Up to USD 50 per month.",
+    "evidence": "up to USD 50 per month"
+  },
+  {
+    "id": "Q05",
+    "question": "Within how many days must expense reports be submitted in Concur?",
+    "answerable": true,
+    "doc_name": "remote_work_expense_policy.pdf",
+    "page_num": 3,
+    "reference_answer": "Within 30 days of incurring the expense.",
+    "evidence": "within 30 days of the date the expense was incurred"
+  },
+  {
+    "id": "Q06",
+    "question": "What is the daily meal per diem for international business trips?",
+    "answerable": true,
+    "doc_name": "remote_work_expense_policy.pdf",
+    "page_num": 3,
+    "reference_answer": "USD 95 per day.",
+    "evidence": "USD 95 per day for international trips"
+  },
+  {
+    "id": "Q07",
+    "question": "Who must approve an expense of USD 3,000?",
+    "answerable": true,
+    "doc_name": "remote_work_expense_policy.pdf",
+    "page_num": 4,
+    "reference_answer": "The Chief Financial Officer (CFO).",
+    "evidence": "above USD 2,500: Chief Financial Officer (CFO)"
+  },
+  {
+    "id": "Q08",
+    "question": "How often must exception IAM access keys be rotated?",
+    "answerable": true,
+    "doc_name": "aws_cloud_security_incident_sop.pdf",
+    "page_num": 1,
+    "reference_answer": "Every 90 days.",
+    "evidence": "must be rotated every 90 days"
+  },
+  {
+    "id": "Q09",
+    "question": "How are administrators allowed to access servers instead of direct SSH?",
+    "answerable": true,
+    "doc_name": "aws_cloud_security_incident_sop.pdf",
+    "page_num": 2,
+    "reference_answer": "Only through AWS Systems Manager Session Manager.",
+    "evidence": "only through AWS Systems Manager Session Manager"
+  },
+  {
+    "id": "Q10",
+    "question": "What minimum TLS version is required for data in transit?",
+    "answerable": true,
+    "doc_name": "aws_cloud_security_incident_sop.pdf",
+    "page_num": 2,
+    "reference_answer": "TLS 1.2 or higher.",
+    "evidence": "TLS 1.2 or higher"
+  },
+  {
+    "id": "Q11",
+    "question": "How long are CloudTrail logs retained?",
+    "answerable": true,
+    "doc_name": "aws_cloud_security_incident_sop.pdf",
+    "page_num": 3,
+    "reference_answer": "400 days.",
+    "evidence": "retained for 400 days"
+  },
+  {
+    "id": "Q12",
+    "question": "Within how many days must critical vulnerabilities be patched?",
+    "answerable": true,
+    "doc_name": "aws_cloud_security_incident_sop.pdf",
+    "page_num": 3,
+    "reference_answer": "Within 7 days.",
+    "evidence": "Critical vulnerabilities must be patched within 7 days"
+  },
+  {
+    "id": "Q13",
+    "question": "What is the acknowledgement target for a SEV-1 incident?",
+    "answerable": true,
+    "doc_name": "aws_cloud_security_incident_sop.pdf",
+    "page_num": 4,
+    "reference_answer": "Within 15 minutes.",
+    "evidence": "SEV-1: acknowledge within 15 minutes"
+  },
+  {
+    "id": "Q14",
+    "question": "How quickly must affected customers be notified after a confirmed personal-data breach?",
+    "answerable": true,
+    "doc_name": "aws_cloud_security_incident_sop.pdf",
+    "page_num": 4,
+    "reference_answer": "Within 72 hours.",
+    "evidence": "within 72 hours of confirming a personal-data breach"
+  },
+  {
+    "id": "Q15",
+    "question": "What monthly uptime does the Business plan guarantee?",
+    "answerable": true,
+    "doc_name": "product_api_sla_guide.pdf",
+    "page_num": 1,
+    "reference_answer": "99.95 percent.",
+    "evidence": "Business plan: 99.95 percent uptime"
+  },
+  {
+    "id": "Q16",
+    "question": "When is the scheduled maintenance window for the API?",
+    "answerable": true,
+    "doc_name": "product_api_sla_guide.pdf",
+    "page_num": 1,
+    "reference_answer": "Sundays from 02:00 to 04:00 UTC.",
+    "evidence": "Sundays from 02:00 to 04:00 UTC"
+  },
+  {
+    "id": "Q17",
+    "question": "What is the rate limit for the Standard plan?",
+    "answerable": true,
+    "doc_name": "product_api_sla_guide.pdf",
+    "page_num": 2,
+    "reference_answer": "100 requests per minute.",
+    "evidence": "Standard plan: 100 requests per minute"
+  },
+  {
+    "id": "Q18",
+    "question": "What is the p95 latency target for read endpoints?",
+    "answerable": true,
+    "doc_name": "product_api_sla_guide.pdf",
+    "page_num": 2,
+    "reference_answer": "Below 300 ms.",
+    "evidence": "Read endpoints: p95 latency below 300 ms"
+  },
+  {
+    "id": "Q19",
+    "question": "What service credit applies if monthly uptime is 98.5 percent?",
+    "answerable": true,
+    "doc_name": "product_api_sla_guide.pdf",
+    "page_num": 3,
+    "reference_answer": "25 percent of the monthly fee.",
+    "evidence": "from 95.0 percent up to but not including 99.0 percent: 25 percent"
+  },
+  {
+    "id": "Q20",
+    "question": "How long do OAuth 2.0 access tokens last?",
+    "answerable": true,
+    "doc_name": "product_api_sla_guide.pdf",
+    "page_num": 4,
+    "reference_answer": "60 minutes.",
+    "evidence": "Access tokens expire after 60 minutes"
+  },
+  {
+    "id": "Q21",
+    "question": "What is the parental leave policy for new parents?",
+    "answerable": false,
+    "doc_name": null,
+    "page_num": null,
+    "reference_answer": "REFUSE",
+    "evidence": null
+  },
+  {
+    "id": "Q22",
+    "question": "What is the monthly price of the Nimbus Business plan?",
+    "answerable": false,
+    "doc_name": null,
+    "page_num": null,
+    "reference_answer": "REFUSE",
+    "evidence": null
+  },
+  {
+    "id": "Q23",
+    "question": "How often must penetration tests be performed on AWS workloads?",
+    "answerable": false,
+    "doc_name": null,
+    "page_num": null,
+    "reference_answer": "REFUSE",
+    "evidence": null
+  },
+  {
+    "id": "Q24",
+    "question": "Which Azure regions are approved for hosting customer data?",
+    "answerable": false,
+    "doc_name": null,
+    "page_num": null,
+    "reference_answer": "REFUSE",
+    "evidence": null
+  },
+  {
+    "id": "Q25",
+    "question": "Which programming languages do the official Nimbus SDKs support?",
+    "answerable": false,
+    "doc_name": null,
+    "page_num": null,
+    "reference_answer": "REFUSE",
+    "evidence": null
+  }
+]

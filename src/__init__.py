@@ -1,0 +1,1 @@
+"""CiteRight core package."""
