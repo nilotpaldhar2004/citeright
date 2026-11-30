@@ -175,9 +175,27 @@ class HybridRetriever:
             corpus = [tokenize(s_chunks[i].text) for i in ids]
             self._bm25[sid] = BM25Okapi(corpus) if corpus and any(corpus) else None
 
+    def cleanup_expired(self) -> int:
+        """Purge sessions inactive for longer than `SESSION_TTL_HOURS` from SQLite, Qdrant, and BM25."""
+        with self._lock:
+            expired = self.store.delete_expired_sessions()
+            for sid in expired:
+                removed_ids = list(self._session_chunks.pop(sid, {}).keys())
+                for cid in removed_ids:
+                    self._chunks.pop(cid, None)
+                self._bm25.pop(sid, None)
+                self._bm25_ids.pop(sid, None)
+                if removed_ids and self.client.collection_exists(self.collection):
+                    self.client.delete(
+                        collection_name=self.collection,
+                        points_selector=models.PointIdsList(points=removed_ids),
+                    )
+            return len(expired)
+
     def sync(self) -> None:
         """Make Qdrant and BM25 match SQLite exactly (call on startup; safe to call anytime)."""
         with self._lock:
+            self.cleanup_expired()
             chunks = self.store.all_chunks()
             self._chunks = {c.id: c for c in chunks}
             self._session_chunks = {}
@@ -200,6 +218,7 @@ class HybridRetriever:
         if not new_chunks:
             return
         with self._lock:
+            self.cleanup_expired()
             affected_sessions = set()
             for c in new_chunks:
                 c.session_id = c.session_id or session_id
