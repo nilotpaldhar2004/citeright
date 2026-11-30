@@ -16,11 +16,14 @@ SYSTEM_PROMPT = (
     "Rules:\n"
     "1. Answer ONLY what was asked using exact dates, numbers, and names verbatim from each item's own "
     "entry—never mix dates between different companies/items or extrapolate new dates.\n"
-    "2. End each sentence with the source label exactly as shown in the context, e.g. [policy.pdf, p.2].\n"
+    "2. End each factual sentence with the source label exactly as shown in the context, e.g. [policy.pdf, p.2].\n"
     "3. For comparison questions, use one concise bullet per item (no filler intro/outro) and cite each "
     "item's exact [filename, p.X] source.\n"
     "4. Never answer with only a citation.\n"
-    "5. If the context answers only part of a multi-part question, answer ONLY the supported part with citations and state what is not covered in the documents. If none of it is in the context, reply exactly: " + config.REFUSAL_MESSAGE + "\n\n"
+    "5. If the context answers only part of a multi-part question, provide the supported facts with [filename, p.X] "
+    "citations first, then add a brief note stating which specific detail is not covered in the uploaded documents "
+    "(do NOT use the phrase 'cannot find verified information' when giving a partial answer). "
+    "ONLY when ZERO parts of the question are supported by the context, reply exactly: " + config.REFUSAL_MESSAGE + "\n\n"
     "Example\n"
     "Context:\n[guide.pdf, p.4]\nTokens expire after 30 minutes.\n\n"
     "Question: How long do tokens last?\n"
@@ -35,6 +38,7 @@ class AgentState(TypedDict, total=False):
     mode: str
     top_k: int
     generate: bool
+    session_id: str
     chunks: List[Dict[str, Any]]
     evidence: List[Dict[str, Any]]
     confidence: float
@@ -136,7 +140,10 @@ def extract_citations(answer: str, evidence: List[Dict[str, Any]]) -> List[Dict[
     return cited
 
 
-def is_refusal(answer: str) -> bool:
+def is_refusal(answer: str, has_valid_citations: bool = False) -> bool:
+    """Treat as full refusal only when no valid citations support a partial answer."""
+    if has_valid_citations:
+        return False
     return "cannot find verified information" in answer.lower()
 
 
@@ -171,7 +178,8 @@ class CiteRightAgent:
     def _route_query(self, state: AgentState) -> AgentState:
         if not (state.get("question") or "").strip():
             return {"route": "refuse", "reason": "empty_question", "answer": "Please enter a question."}
-        if self.retriever.num_chunks == 0:
+        session_id = state.get("session_id", "default")
+        if self.retriever.stats(session_id=session_id)["chunks"] == 0:
             return {
                 "route": "refuse",
                 "reason": "no_documents",
@@ -181,7 +189,12 @@ class CiteRightAgent:
 
     def _retrieve(self, state: AgentState) -> AgentState:
         t0 = time.perf_counter()
-        hits = self.retriever.retrieve(state["question"], state["mode"], state["top_k"])
+        hits = self.retriever.retrieve(
+            state["question"],
+            state["mode"],
+            state["top_k"],
+            session_id=state.get("session_id", "default"),
+        )
         return {
             "chunks": [asdict(h) for h in hits],
             "retrieval_ms": (time.perf_counter() - t0) * 1000,
@@ -244,7 +257,8 @@ class CiteRightAgent:
             error = type(exc).__name__
         gen_ms = (time.perf_counter() - t0) * 1000
 
-        if raw and is_refusal(raw):
+        cited_precheck = extract_citations(raw, evidence) if raw else []
+        if raw and is_refusal(raw, has_valid_citations=bool(cited_precheck)):
             return {
                 "answer": config.REFUSAL_MESSAGE,
                 "refused": True,
@@ -270,7 +284,7 @@ class CiteRightAgent:
                 "model_cited": False,
             }
 
-        cited = extract_citations(raw, evidence)
+        cited = cited_precheck
         model_cited = bool(cited)
         answer = raw
         if not cited:                             # guardrail: every answer must carry a citation
@@ -313,10 +327,19 @@ class CiteRightAgent:
         mode: str = "hybrid_rerank",
         top_k: int = config.FINAL_TOP_K,
         generate: bool = True,
+        session_id: str = "default",
     ) -> Dict[str, Any]:
-        """Run the pipeline. `generate=False` skips the LLM (retrieval + grading only)."""
+        """Run the pipeline scoped to `session_id`. `generate=False` skips the LLM."""
         t0 = time.perf_counter()
-        s = self.graph.invoke({"question": question, "mode": mode, "top_k": top_k, "generate": generate})
+        s = self.graph.invoke(
+            {
+                "question": question,
+                "mode": mode,
+                "top_k": top_k,
+                "generate": generate,
+                "session_id": session_id,
+            }
+        )
         return {
             "question": question,
             "mode": mode,
