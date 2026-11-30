@@ -311,6 +311,24 @@ class ChunkStore:
                 )
             return int(conn.execute("SELECT COUNT(*) FROM chunks").fetchone()[0])
 
+    def delete_expired_sessions(self, ttl_hours: int = config.SESSION_TTL_HOURS) -> List[str]:
+        """Delete sessions whose newest document is older than `ttl_hours`; returns removed session IDs."""
+        if ttl_hours <= 0:
+            return []
+        cutoff = time.time() - (ttl_hours * 3600)
+        with self._lock, closing(self._connect()) as conn:
+            rows = conn.execute(
+                "SELECT session_id FROM documents GROUP BY session_id HAVING MAX(created_at) < ?",
+                (cutoff,),
+            ).fetchall()
+            expired = [str(r["session_id"]) for r in rows]
+            if expired:
+                placeholders = ",".join("?" for _ in expired)
+                with conn:
+                    conn.execute(f"DELETE FROM chunks WHERE session_id IN ({placeholders})", expired)
+                    conn.execute(f"DELETE FROM documents WHERE session_id IN ({placeholders})", expired)
+        return expired
+
     def reset(self, session_id: Optional[str] = None) -> None:
         """Delete documents and chunks for `session_id` (or all sessions if None)."""
         with self._lock, closing(self._connect()) as conn:
