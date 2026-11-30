@@ -1,6 +1,21 @@
+<div align="center">
+
 # CiteRight
 
-**Production Hybrid Agentic RAG with Cross-Encoder Reranking, Scanned-PDF OCR, Session Isolation & Retrieval Benchmarks**
+![Python 3.11](https://img.shields.io/badge/Python_3.11-3776AB?style=flat-square&logo=python&logoColor=white)
+![FastAPI](https://img.shields.io/badge/FastAPI-009688?style=flat-square&logo=fastapi&logoColor=white)
+![LangGraph](https://img.shields.io/badge/LangGraph-1C3C3C?style=flat-square&logo=langchain&logoColor=white)
+![Qdrant](https://img.shields.io/badge/Qdrant-DC244C?style=flat-square&logoColor=white)
+![PyTorch CPU](https://img.shields.io/badge/PyTorch_CPU-EE4C2C?style=flat-square&logo=pytorch&logoColor=white)
+![Docker](https://img.shields.io/badge/Docker-2496ED?style=flat-square&logo=docker&logoColor=white)
+![AWS EC2](https://img.shields.io/badge/AWS_EC2-232F3E?style=flat-square&logo=amazonaws&logoColor=white)
+![Status: Live](https://img.shields.io/badge/Status-Live-brightgreen?style=flat-square)
+
+**Production Hybrid Agentic RAG & Citation Engine with Cross-Encoder Reranking, Scanned-PDF OCR, and Per-Session Isolation.**
+
+[Live Demo](http://13.211.188.82:8000/) · [GitHub Repo](https://github.com/nilotpaldhar2004/citeright) · [API Docs](http://13.211.188.82:8000/api/docs)
+
+</div>
 
 Upload PDFs, ask questions, and get answers grounded in your documents with page-level citations. Questions the documents cannot answer are refused instead of hallucinated, and partially answerable questions get a cited answer plus a clear note about what is missing.
 
