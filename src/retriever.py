@@ -67,7 +67,7 @@ class RetrievedChunk:
 
 
 class HybridRetriever:
-    """Keeps Qdrant (dense) and BM25 (lexical) indexes synchronised with the SQLite ChunkStore."""
+    """Keeps Qdrant (dense) and BM25 (lexical) indexes synchronised with the SQLite ChunkStore per session."""
 
     def __init__(self, store: ChunkStore, in_memory: bool = False, device: Optional[str] = None) -> None:
         self.store = store
@@ -77,8 +77,9 @@ class HybridRetriever:
         self._ce_tok = None
         self._ce_model = None
         self._chunks: Dict[int, Chunk] = {}
-        self._bm25: Optional[BM25Okapi] = None
-        self._bm25_ids: List[int] = []
+        self._session_chunks: Dict[str, Dict[int, Chunk]] = {}
+        self._bm25: Dict[str, Optional[BM25Okapi]] = {}
+        self._bm25_ids: Dict[str, List[int]] = {}
         self.collection = config.QDRANT_COLLECTION
         if in_memory:
             self.client = QdrantClient(":memory:")
@@ -160,20 +161,28 @@ class HybridRetriever:
             vectors = self._embed([c.text for c in part])
             self.client.upsert(self.collection, points=[
                 models.PointStruct(id=c.id, vector=v.tolist(),
-                                   payload={"doc_id": c.doc_id, "filename": c.filename,
+                                   payload={"session_id": c.session_id,
+                                            "doc_id": c.doc_id, "filename": c.filename,
                                             "page_num": c.page_num, "chunk_id": c.chunk_id})
                 for c, v in zip(part, vectors)])
 
-    def _rebuild_bm25(self) -> None:
-        self._bm25_ids = sorted(self._chunks)
-        corpus = [tokenize(self._chunks[i].text) for i in self._bm25_ids]
-        self._bm25 = BM25Okapi(corpus) if corpus and any(corpus) else None
+    def _rebuild_bm25(self, session_id: Optional[str] = None) -> None:
+        sessions = [session_id] if session_id is not None else list(self._session_chunks.keys())
+        for sid in sessions:
+            s_chunks = self._session_chunks.get(sid, {})
+            ids = sorted(s_chunks)
+            self._bm25_ids[sid] = ids
+            corpus = [tokenize(s_chunks[i].text) for i in ids]
+            self._bm25[sid] = BM25Okapi(corpus) if corpus and any(corpus) else None
 
     def sync(self) -> None:
         """Make Qdrant and BM25 match SQLite exactly (call on startup; safe to call anytime)."""
         with self._lock:
             chunks = self.store.all_chunks()
             self._chunks = {c.id: c for c in chunks}
+            self._session_chunks = {}
+            for c in chunks:
+                self._session_chunks.setdefault(c.session_id, {})[c.id] = c
             self._ensure_collection()
             try:
                 indexed = self._qdrant_ids()
@@ -182,25 +191,48 @@ class HybridRetriever:
             if indexed != set(self._chunks):
                 self._ensure_collection(recreate=True)
                 self._upsert(chunks)
+            self._bm25.clear()
+            self._bm25_ids.clear()
             self._rebuild_bm25()
 
-    def index_chunks(self, new_chunks: List[Chunk]) -> None:
-        """Incrementally add freshly ingested chunks to both indexes."""
+    def index_chunks(self, new_chunks: List[Chunk], session_id: str = "default") -> None:
+        """Incrementally add freshly ingested chunks to both indexes for `session_id`."""
         if not new_chunks:
             return
         with self._lock:
+            affected_sessions = set()
             for c in new_chunks:
+                c.session_id = c.session_id or session_id
                 self._chunks[c.id] = c
+                self._session_chunks.setdefault(c.session_id, {})[c.id] = c
+                affected_sessions.add(c.session_id)
             self._upsert(new_chunks)
-            self._rebuild_bm25()
+            for sid in affected_sessions:
+                self._rebuild_bm25(sid)
 
-    def reset(self) -> None:
-        """Wipe SQLite, Qdrant and BM25."""
+    def reset(self, session_id: Optional[str] = None) -> None:
+        """Wipe SQLite, Qdrant and BM25 for `session_id` (or globally if None)."""
         with self._lock:
-            self.store.reset()
-            self._chunks = {}
-            self._ensure_collection(recreate=True)
-            self._rebuild_bm25()
+            if session_id is None:
+                self.store.reset()
+                self._chunks = {}
+                self._session_chunks = {}
+                self._bm25 = {}
+                self._bm25_ids = {}
+                self._ensure_collection(recreate=True)
+                return
+
+            removed_ids = list(self._session_chunks.pop(session_id, {}).keys())
+            for cid in removed_ids:
+                self._chunks.pop(cid, None)
+            self._bm25.pop(session_id, None)
+            self._bm25_ids.pop(session_id, None)
+            self.store.reset(session_id=session_id)
+            if removed_ids:
+                self.client.delete(
+                    collection_name=self.collection,
+                    points_selector=models.PointIdsList(points=removed_ids),
+                )
 
     def close(self) -> None:
         """Release the local Qdrant file lock (needed before re-creating a retriever in one process)."""
@@ -213,21 +245,39 @@ class HybridRetriever:
     def num_chunks(self) -> int:
         return len(self._chunks)
 
-    def stats(self) -> Dict[str, int]:
+    def stats(self, session_id: Optional[str] = None) -> Dict[str, int]:
+        if session_id is not None:
+            return {
+                "documents": len(self.store.list_documents(session_id=session_id)),
+                "chunks": len(self._session_chunks.get(session_id, {})),
+            }
         return {"documents": len(self.store.list_documents()), "chunks": self.num_chunks}
 
     # ------------------------------------------------------------- search primitives
-    def _dense_search(self, qvec: np.ndarray, k: int) -> List[Tuple[int, float]]:
-        res = self.client.query_points(self.collection, query=qvec.tolist(), limit=k, with_payload=False)
+    def _session_filter(self, session_id: str) -> models.Filter:
+        return models.Filter(
+            must=[models.FieldCondition(key="session_id", match=models.MatchValue(value=session_id))]
+        )
+
+    def _dense_search(self, qvec: np.ndarray, k: int, session_id: str) -> List[Tuple[int, float]]:
+        res = self.client.query_points(
+            self.collection,
+            query=qvec.tolist(),
+            query_filter=self._session_filter(session_id),
+            limit=k,
+            with_payload=False,
+        )
         return [(int(p.id), float(p.score)) for p in res.points]
 
-    def _bm25_search(self, query: str, k: int) -> List[Tuple[int, float]]:
+    def _bm25_search(self, query: str, k: int, session_id: str) -> List[Tuple[int, float]]:
         tokens = tokenize(query)
-        if self._bm25 is None or not tokens:
+        bm25 = self._bm25.get(session_id)
+        bm25_ids = self._bm25_ids.get(session_id, [])
+        if bm25 is None or not tokens or not bm25_ids:
             return []
-        scores = self._bm25.get_scores(tokens)
+        scores = bm25.get_scores(tokens)
         order = np.argsort(-scores)[:k]
-        return [(self._bm25_ids[i], float(scores[i])) for i in order if scores[i] > 0]
+        return [(bm25_ids[i], float(scores[i])) for i in order if scores[i] > 0]
 
     def _cosine_scores(self, ids: List[int], qvec: np.ndarray) -> Dict[int, float]:
         recs = self.client.retrieve(self.collection, ids=ids, with_vectors=True, with_payload=False)
@@ -241,29 +291,31 @@ class HybridRetriever:
 
     # ------------------------------------------------------------- public API
     def retrieve(self, query: str, mode: str = "hybrid_rerank",
-                 top_k: int = config.FINAL_TOP_K) -> List[RetrievedChunk]:
-        """Retrieve the top_k chunks for a query using one of: dense | hybrid_rrf | hybrid_rerank."""
+                 top_k: int = config.FINAL_TOP_K,
+                 session_id: str = "default") -> List[RetrievedChunk]:
+        """Retrieve the top_k chunks for a query scoped strictly to `session_id`."""
         if mode not in MODES:
             raise ValueError(f"mode must be one of {MODES}, got {mode!r}")
         query = (query or "").strip()
         with self._lock:
-            if not query or not self._chunks:
+            session_pool = self._session_chunks.get(session_id, {})
+            if not query or not session_pool:
                 return []
             qvec = self._embed([query])[0]
-            dense_hits = self._dense_search(qvec, config.DENSE_TOP_K)
+            dense_hits = self._dense_search(qvec, config.DENSE_TOP_K, session_id=session_id)
             dense_rank = {cid: r for r, (cid, _) in enumerate(dense_hits, 1)}
             dense_score = {cid: s for cid, s in dense_hits}
 
             if mode == "dense":
                 return [self._build(cid, mode, score=s, confidence=_clip01(s),
                                     dense_score=s, dense_rank=dense_rank[cid])
-                        for cid, s in dense_hits[:top_k]]
+                        for cid, s in dense_hits[:top_k] if cid in session_pool]
 
-            bm_hits = self._bm25_search(query, config.BM25_TOP_K)
+            bm_hits = self._bm25_search(query, config.BM25_TOP_K, session_id=session_id)
             bm_rank = {cid: r for r, (cid, _) in enumerate(bm_hits, 1)}
             fused = reciprocal_rank_fusion([[c for c, _ in dense_hits], [c for c, _ in bm_hits]],
                                            k=config.RRF_K)
-            ranked = sorted(fused, key=lambda c: (-fused[c], c))
+            ranked = [c for c in sorted(fused, key=lambda c: (-fused[c], c)) if c in session_pool]
             missing = [c for c in ranked if c not in dense_score]
             if missing:
                 dense_score.update(self._cosine_scores(missing, qvec))
@@ -278,7 +330,7 @@ class HybridRetriever:
                         for cid in ranked[:top_k]]
 
             pool = ranked[:config.RERANK_POOL]
-            logits = self._cross_encode(query, [self._chunks[c].text for c in pool])
+            logits = self._cross_encode(query, [session_pool[c].text for c in pool])
             probs = _sigmoid(logits)
             order = np.argsort(-logits)[:top_k]
             return [self._build(pool[i], mode, score=float(logits[i]), confidence=float(probs[i]),
