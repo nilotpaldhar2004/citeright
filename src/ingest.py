@@ -24,22 +24,29 @@ MIN_CHUNK_CHARS = 20
 
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS documents (
-    doc_id TEXT PRIMARY KEY,
+    session_id TEXT NOT NULL DEFAULT 'default',
+    doc_id TEXT NOT NULL,
     filename TEXT NOT NULL,
     pages INTEGER NOT NULL,
     n_chunks INTEGER NOT NULL,
-    created_at REAL NOT NULL
+    created_at REAL NOT NULL,
+    PRIMARY KEY (session_id, doc_id)
 );
 CREATE TABLE IF NOT EXISTS chunks (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
-    chunk_id TEXT UNIQUE NOT NULL,
-    doc_id TEXT NOT NULL REFERENCES documents(doc_id) ON DELETE CASCADE,
+    session_id TEXT NOT NULL DEFAULT 'default',
+    chunk_id TEXT NOT NULL,
+    doc_id TEXT NOT NULL,
     filename TEXT NOT NULL,
     page_num INTEGER NOT NULL,
     chunk_index INTEGER NOT NULL,
-    text TEXT NOT NULL
+    text TEXT NOT NULL,
+    UNIQUE (session_id, chunk_id),
+    FOREIGN KEY (session_id, doc_id) REFERENCES documents(session_id, doc_id) ON DELETE CASCADE
 );
-CREATE INDEX IF NOT EXISTS idx_chunks_doc ON chunks(doc_id);
+CREATE INDEX IF NOT EXISTS idx_docs_session ON documents(session_id);
+CREATE INDEX IF NOT EXISTS idx_chunks_session ON chunks(session_id);
+CREATE INDEX IF NOT EXISTS idx_chunks_doc ON chunks(session_id, doc_id);
 """
 
 _OCR_READY: Optional[bool] = None
@@ -116,6 +123,7 @@ class Chunk:
     text: str
     chunk_id: str = ""
     id: int = 0
+    session_id: str = "default"
 
 
 @dataclass
@@ -185,15 +193,32 @@ def split_text(
 
 
 class ChunkStore:
-    """Thread-safe SQLite persistence for documents and chunks."""
+    """Thread-safe SQLite persistence for documents and chunks isolated by `session_id`."""
 
     def __init__(self, db_path: Union[str, Path] = config.SQLITE_PATH) -> None:
         self.db_path = Path(db_path)
         self.db_path.parent.mkdir(parents=True, exist_ok=True)
         self._lock = threading.RLock()
         with self._lock, closing(self._connect()) as conn:
+            self._migrate_if_needed(conn)
             conn.executescript(SCHEMA)
             conn.commit()
+
+    def _migrate_if_needed(self, conn: sqlite3.Connection) -> None:
+        """Upgrade legacy single-tenant SQLite tables to include `session_id`."""
+        row = conn.execute(
+            "SELECT name FROM sqlite_master WHERE type='table' AND name='documents'"
+        ).fetchone()
+        if not row:
+            return
+        cols = {r["name"] for r in conn.execute("PRAGMA table_info(documents)").fetchall()}
+        if "session_id" not in cols:
+            conn.executescript(
+                """
+                DROP TABLE IF EXISTS chunks;
+                DROP TABLE IF EXISTS documents;
+                """
+            )
 
     def _connect(self) -> sqlite3.Connection:
         conn = sqlite3.connect(str(self.db_path), timeout=30)
@@ -201,39 +226,59 @@ class ChunkStore:
         conn.execute("PRAGMA foreign_keys = ON")
         return conn
 
-    def has_document(self, doc_id: str) -> bool:
-        return self.get_document(doc_id) is not None
+    def has_document(self, doc_id: str, session_id: str = "default") -> bool:
+        return self.get_document(doc_id, session_id=session_id) is not None
 
-    def get_document(self, doc_id: str) -> Optional[Dict[str, object]]:
+    def get_document(self, doc_id: str, session_id: str = "default") -> Optional[Dict[str, object]]:
         with self._lock, closing(self._connect()) as conn:
-            row = conn.execute("SELECT * FROM documents WHERE doc_id = ?", (doc_id,)).fetchone()
+            row = conn.execute(
+                "SELECT * FROM documents WHERE session_id = ? AND doc_id = ?",
+                (session_id, doc_id),
+            ).fetchone()
             return dict(row) if row else None
 
-    def add_document(self, doc_id: str, filename: str, pages: int, chunks: List[Chunk]) -> List[Chunk]:
+    def add_document(
+        self,
+        doc_id: str,
+        filename: str,
+        pages: int,
+        chunks: List[Chunk],
+        session_id: str = "default",
+    ) -> List[Chunk]:
         """Insert a document and its chunks atomically; returns chunks with `id` populated."""
         with self._lock, closing(self._connect()) as conn:
             with conn:
                 conn.execute(
-                    "INSERT OR REPLACE INTO documents (doc_id, filename, pages, n_chunks, created_at) "
-                    "VALUES (?, ?, ?, ?, ?)",
-                    (doc_id, filename, pages, len(chunks), time.time()),
+                    "INSERT OR REPLACE INTO documents (session_id, doc_id, filename, pages, n_chunks, created_at) "
+                    "VALUES (?, ?, ?, ?, ?, ?)",
+                    (session_id, doc_id, filename, pages, len(chunks), time.time()),
                 )
                 conn.executemany(
-                    "INSERT INTO chunks (chunk_id, doc_id, filename, page_num, chunk_index, text) "
-                    "VALUES (?, ?, ?, ?, ?, ?)",
-                    [(c.chunk_id, c.doc_id, c.filename, c.page_num, c.chunk_index, c.text) for c in chunks],
+                    "INSERT INTO chunks (session_id, chunk_id, doc_id, filename, page_num, chunk_index, text) "
+                    "VALUES (?, ?, ?, ?, ?, ?, ?)",
+                    [
+                        (session_id, c.chunk_id, c.doc_id, c.filename, c.page_num, c.chunk_index, c.text)
+                        for c in chunks
+                    ],
                 )
                 rows = conn.execute(
-                    "SELECT chunk_id, id FROM chunks WHERE doc_id = ?", (doc_id,)
+                    "SELECT chunk_id, id FROM chunks WHERE session_id = ? AND doc_id = ?",
+                    (session_id, doc_id),
                 ).fetchall()
                 id_map = {r["chunk_id"]: int(r["id"]) for r in rows}
                 for c in chunks:
                     c.id = id_map[c.chunk_id]
+                    c.session_id = session_id
         return chunks
 
-    def all_chunks(self) -> List[Chunk]:
+    def all_chunks(self, session_id: Optional[str] = None) -> List[Chunk]:
         with self._lock, closing(self._connect()) as conn:
-            rows = conn.execute("SELECT * FROM chunks ORDER BY id").fetchall()
+            if session_id is not None:
+                rows = conn.execute(
+                    "SELECT * FROM chunks WHERE session_id = ? ORDER BY id", (session_id,)
+                ).fetchall()
+            else:
+                rows = conn.execute("SELECT * FROM chunks ORDER BY id").fetchall()
         return [
             Chunk(
                 doc_id=r["doc_id"],
@@ -243,31 +288,46 @@ class ChunkStore:
                 text=r["text"],
                 chunk_id=r["chunk_id"],
                 id=r["id"],
+                session_id=r["session_id"],
             )
             for r in rows
         ]
 
-    def list_documents(self) -> List[Dict[str, object]]:
+    def list_documents(self, session_id: str = "default") -> List[Dict[str, object]]:
         with self._lock, closing(self._connect()) as conn:
-            rows = conn.execute("SELECT * FROM documents ORDER BY created_at").fetchall()
+            rows = conn.execute(
+                "SELECT * FROM documents WHERE session_id = ? ORDER BY created_at",
+                (session_id,),
+            ).fetchall()
         return [dict(r) for r in rows]
 
-    def count_chunks(self) -> int:
+    def count_chunks(self, session_id: Optional[str] = None) -> int:
         with self._lock, closing(self._connect()) as conn:
+            if session_id is not None:
+                return int(
+                    conn.execute(
+                        "SELECT COUNT(*) FROM chunks WHERE session_id = ?", (session_id,)
+                    ).fetchone()[0]
+                )
             return int(conn.execute("SELECT COUNT(*) FROM chunks").fetchone()[0])
 
-    def reset(self) -> None:
-        """Delete all documents and chunks."""
+    def reset(self, session_id: Optional[str] = None) -> None:
+        """Delete documents and chunks for `session_id` (or all sessions if None)."""
         with self._lock, closing(self._connect()) as conn:
             with conn:
-                conn.execute("DELETE FROM chunks")
-                conn.execute("DELETE FROM documents")
+                if session_id is not None:
+                    conn.execute("DELETE FROM chunks WHERE session_id = ?", (session_id,))
+                    conn.execute("DELETE FROM documents WHERE session_id = ?", (session_id,))
+                else:
+                    conn.execute("DELETE FROM chunks")
+                    conn.execute("DELETE FROM documents")
 
 
 def ingest_pdf(
     source: Union[str, Path, bytes],
     store: ChunkStore,
     filename: Optional[str] = None,
+    session_id: str = "default",
 ) -> IngestResult:
     """Extract a PDF page-by-page (OCR fallback for scanned pages), chunk it, and persist the chunks.
 
@@ -290,7 +350,7 @@ def ingest_pdf(
         return IngestResult("", filename, 0, 0, "empty", "The file is empty.")
 
     doc_id = hashlib.sha1(data).hexdigest()[:12]
-    existing = store.get_document(doc_id)
+    existing = store.get_document(doc_id, session_id=session_id)
     if existing:
         return IngestResult(
             doc_id,
@@ -332,6 +392,7 @@ def ingest_pdf(
                         chunk_index=idx,
                         text=piece,
                         chunk_id=f"{doc_id}:p{page_index + 1}:c{idx}",
+                        session_id=session_id,
                     )
                 )
     finally:
@@ -353,7 +414,7 @@ def ingest_pdf(
             ocr_pages=ocr_pages,
         )
 
-    store.add_document(doc_id, filename, total_pages, chunks)
+    store.add_document(doc_id, filename, total_pages, chunks, session_id=session_id)
     note = f"Indexed ({ocr_pages} page(s) read with OCR)." if ocr_pages else "Indexed."
     return IngestResult(
         doc_id,
@@ -367,6 +428,10 @@ def ingest_pdf(
     )
 
 
-def ingest_directory(directory: Union[str, Path], store: ChunkStore) -> List[IngestResult]:
-    """Ingest every *.pdf in a directory (non-recursive)."""
-    return [ingest_pdf(p, store) for p in sorted(Path(directory).glob("*.pdf"))]
+def ingest_directory(
+    directory: Union[str, Path],
+    store: ChunkStore,
+    session_id: str = "default",
+) -> List[IngestResult]:
+    """Ingest every *.pdf in a directory (non-recursive) for `session_id`."""
+    return [ingest_pdf(p, store, session_id=session_id) for p in sorted(Path(directory).glob("*.pdf"))]
