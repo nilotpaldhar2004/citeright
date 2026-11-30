@@ -3,11 +3,12 @@ from __future__ import annotations
 
 import logging
 import os
+import re
 import threading
 from contextlib import asynccontextmanager
 from typing import Any, Dict, List, Literal, Optional
 
-from fastapi import FastAPI, File, HTTPException, UploadFile
+from fastapi import Depends, FastAPI, File, Header, HTTPException, UploadFile
 from fastapi.responses import HTMLResponse
 from pydantic import BaseModel, Field
 
@@ -29,6 +30,12 @@ class AppState:
 
 
 state = AppState()
+
+
+def get_session_id(x_session_id: Optional[str] = Header(default="default")) -> str:
+    """Sanitize per-browser session UUID so documents and queries stay isolated."""
+    cleaned = re.sub(r"[^a-zA-Z0-9_-]", "", x_session_id or "")
+    return cleaned[:64] or "default"
 
 
 @asynccontextmanager
@@ -54,10 +61,11 @@ class ChatRequest(BaseModel):
     top_k: int = Field(config.FINAL_TOP_K, ge=1, le=10)
 
 
-def _doc_summary() -> Dict[str, Any]:
-    docs = state.store.list_documents()
+def _doc_summary(session_id: str) -> Dict[str, Any]:
+    docs = state.store.list_documents(session_id=session_id)
     return {"documents": docs, "total_documents": len(docs),
-            "total_pages": sum(int(d["pages"]) for d in docs), "total_chunks": state.retriever.num_chunks}
+            "total_pages": sum(int(d["pages"]) for d in docs),
+            "total_chunks": sum(int(d["n_chunks"]) for d in docs)}
 
 
 @app.get("/health")
@@ -71,37 +79,40 @@ def health() -> Dict[str, Any]:
 
 
 @app.get("/api/documents")
-def list_documents() -> Dict[str, Any]:
-    """List indexed documents with page and chunk counts."""
-    return _doc_summary()
+def list_documents(session_id: str = Depends(get_session_id)) -> Dict[str, Any]:
+    """List indexed documents for the current browser session."""
+    return _doc_summary(session_id)
 
 
 @app.delete("/api/documents")
-def clear_documents() -> Dict[str, Any]:
-    """Remove every indexed document (SQLite, Qdrant and BM25)."""
+def clear_documents(session_id: str = Depends(get_session_id)) -> Dict[str, Any]:
+    """Remove every indexed document for the current browser session."""
     with state.ingest_lock:
-        state.retriever.reset()
-    return _doc_summary()
+        state.retriever.reset(session_id=session_id)
+    return _doc_summary(session_id)
 
 
 @app.post("/api/load-samples")
-def load_samples() -> Dict[str, Any]:
-    """Index the bundled sample_docs/ PDFs for one-click demos."""
+def load_samples(session_id: str = Depends(get_session_id)) -> Dict[str, Any]:
+    """Index the bundled sample_docs/ PDFs into the current browser session."""
     sample_dir = config.BASE_DIR / "sample_docs"
     if not sample_dir.exists():
         raise HTTPException(status_code=404, detail="sample_docs directory not found.")
     with state.ingest_lock:
         results = []
-        for res in ingest_directory(sample_dir, state.store):
+        for res in ingest_directory(sample_dir, state.store, session_id=session_id):
             if res.new_chunks:
-                state.retriever.index_chunks(res.new_chunks)
+                state.retriever.index_chunks(res.new_chunks, session_id=session_id)
             results.append(res.to_dict())
-    return {"results": results, **_doc_summary()}
+    return {"results": results, **_doc_summary(session_id)}
 
 
 @app.post("/api/upload")
-def upload(files: List[UploadFile] = File(...)) -> Dict[str, Any]:
-    """Upload and index one or more PDFs. Bad files are reported per-file and never crash the request."""
+def upload(
+    files: List[UploadFile] = File(...),
+    session_id: str = Depends(get_session_id),
+) -> Dict[str, Any]:
+    """Upload and index one or more PDFs isolated to the current browser session."""
     max_bytes = config.MAX_UPLOAD_MB * 1024 * 1024
     results: List[Dict[str, Any]] = []
     for f in files:
@@ -116,18 +127,18 @@ def upload(files: List[UploadFile] = File(...)) -> Dict[str, Any]:
                             "message": "Only PDF files are supported."})
             continue
         with state.ingest_lock:
-            res = ingest_pdf(data, state.store, name)
+            res = ingest_pdf(data, state.store, name, session_id=session_id)
             if res.new_chunks:
-                state.retriever.index_chunks(res.new_chunks)
+                state.retriever.index_chunks(res.new_chunks, session_id=session_id)
         results.append(res.to_dict())
-    return {"results": results, **_doc_summary()}
+    return {"results": results, **_doc_summary(session_id)}
 
 
 @app.post("/api/chat")
-def chat(req: ChatRequest) -> Dict[str, Any]:
-    """Ask a question; returns a grounded, cited answer or a refusal."""
+def chat(req: ChatRequest, session_id: str = Depends(get_session_id)) -> Dict[str, Any]:
+    """Ask a question scoped strictly to the current browser session's documents."""
     try:
-        out = state.agent.ask(req.question, req.mode, req.top_k)
+        out = state.agent.ask(req.question, req.mode, req.top_k, session_id=session_id)
     except Exception as exc:  # pragma: no cover
         logger.exception("chat failed")
         raise HTTPException(status_code=500, detail=f"Pipeline error: {type(exc).__name__}: {exc}")
@@ -261,6 +272,16 @@ let busy = false;
 const STOP = new Set(['the','and','for','are','what','how','does','with','that','this','from','when','who','which','many','much','within','must','can','their']);
 const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 
+function getSessionId(){
+  let sid = localStorage.getItem('citeright_session_id');
+  if(!sid){
+    sid = (crypto && crypto.randomUUID) ? crypto.randomUUID() : 'sess_' + Math.random().toString(36).slice(2) + Date.now();
+    localStorage.setItem('citeright_session_id', sid);
+  }
+  return sid;
+}
+const SESSION_HEADERS = () => ({'X-Session-ID': getSessionId()});
+
 function highlight(text, q){
   const terms = [...new Set((q.toLowerCase().match(/[a-z0-9.]+/g) || []).filter(t => t.length > 2 && !STOP.has(t)))]
     .map(t => t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'));
@@ -319,7 +340,11 @@ async function send(){
   addMsg('user', esc(q));
   const pending = addMsg('bot', '<span class="typing">Retrieving evidence and drafting an answer…</span>');
   try{
-    const r = await fetch('/api/chat', {method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({question:q, mode:modeSel.value})});
+    const r = await fetch('/api/chat', {
+      method:'POST',
+      headers:{'Content-Type':'application/json', ...SESSION_HEADERS()},
+      body: JSON.stringify({question:q, mode:modeSel.value})
+    });
     const data = await r.json();
     if(!r.ok) throw new Error(typeof data.detail === 'string' ? data.detail : JSON.stringify(data.detail));
     pending.innerHTML = renderBot(data, q);
@@ -339,14 +364,18 @@ function renderDocs(s){
   $('#totals').innerHTML = '<span class="badge acc">' + s.total_documents + ' docs</span><span class="badge acc">' + s.total_pages + ' pages</span><span class="badge acc">' + s.total_chunks + ' chunks</span>';
   $('#docs').innerHTML = s.documents.length ? s.documents.map(d => '<div class="doc"><div class="n">📄 ' + esc(d.filename) + '</div><div class="badges"><span class="badge">' + d.pages + ' pages</span><span class="badge">' + d.n_chunks + ' chunks</span></div></div>').join('') : '<div class="badge">No documents yet</div>';
 }
-async function refreshDocs(){ try{ renderDocs(await (await fetch('/api/documents')).json()); }catch(e){} }
+async function refreshDocs(){
+  try{
+    renderDocs(await (await fetch('/api/documents', {headers: SESSION_HEADERS()})).json());
+  }catch(e){}
+}
 async function upload(fileList){
   const files = [...fileList];
   if(!files.length) return;
   const fd = new FormData(); files.forEach(f => fd.append('files', f));
   $('#toast').innerHTML = '<span class="typing">Indexing ' + files.length + ' file(s)…</span>';
   try{
-    const r = await fetch('/api/upload', {method:'POST', body: fd});
+    const r = await fetch('/api/upload', {method:'POST', headers: SESSION_HEADERS(), body: fd});
     const data = await r.json();
     if(!r.ok) throw new Error(typeof data.detail === 'string' ? data.detail : 'Upload failed');
     $('#toast').innerHTML = data.results.map(x => '<div class="' + (x.status === 'ok' ? '' : 'err') + '">' + (x.status === 'ok' ? '✓ ' : '• ') + esc(x.filename) + ': ' + esc(x.status === 'ok' ? x.pages + ' pages, ' + x.chunks + ' chunks indexed' + (x.ocr_pages ? ' (' + x.ocr_pages + ' OCR)' : '') : x.message) + '</div>').join('');
@@ -362,14 +391,19 @@ drop.addEventListener('drop', e => upload(e.dataTransfer.files));
 $('#load-samples').onclick = async () => {
   $('#toast').innerHTML = '<span class="typing">Loading sample documents…</span>';
   try{
-    const r = await fetch('/api/load-samples', {method:'POST'});
+    const r = await fetch('/api/load-samples', {method:'POST', headers: SESSION_HEADERS()});
     const data = await r.json();
     if(!r.ok) throw new Error(data.detail || 'Failed to load samples');
     $('#toast').innerHTML = data.results.map(x => '<div>✓ ' + esc(x.filename) + ': ' + esc(x.status) + '</div>').join('');
     renderDocs(data);
   }catch(e){ $('#toast').innerHTML = '<div class="err">' + esc(e.message) + '</div>'; }
 };
-$('#clear').onclick = async () => { if(confirm('Remove all indexed documents?')){ renderDocs(await (await fetch('/api/documents', {method:'DELETE'})).json()); $('#toast').innerHTML = ''; } };
+$('#clear').onclick = async () => {
+  if(confirm('Remove all indexed documents?')){
+    renderDocs(await (await fetch('/api/documents', {method:'DELETE', headers: SESSION_HEADERS()})).json());
+    $('#toast').innerHTML = '';
+  }
+};
 $('#clear-chat').onclick = () => emptyState();
 $('#form').onsubmit = e => { e.preventDefault(); send(); };
 input.addEventListener('keydown', e => { if(e.key === 'Enter' && !e.shiftKey){ e.preventDefault(); send(); } });
