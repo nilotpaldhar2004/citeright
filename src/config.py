@@ -120,6 +120,7 @@ MAX_CONTEXT_CHARS = _env_int("MAX_CONTEXT_CHARS", 4200)   # fits FINAL_TOP_K=6 c
 
 # ---------------------------------------------------------------- app
 MAX_UPLOAD_MB = _env_int("MAX_UPLOAD_MB", 25)
+SESSION_TTL_HOURS = _env_int("SESSION_TTL_HOURS", 24)
 
 
 def get_device() -> str:
