@@ -13,7 +13,7 @@
 
 **Production Hybrid Agentic RAG & Citation Engine with Cross-Encoder Reranking, Scanned-PDF OCR, and Per-Session Isolation.**
 
-[Live Demo](http://13.211.188.82:8000/) · [GitHub Repo](https://github.com/nilotpaldhar2004/citeright) · [API Docs](http://13.211.188.82:8000/api/docs)
+[Live Demo](nilotpal-ai.duckdns.org/citeright) · [GitHub Repo](https://github.com/nilotpaldhar2004/citeright) · [API Docs](nilotpal-ai.duckdns.org/citeright/api/docs)
 
 </div>
 
@@ -21,7 +21,7 @@ Upload PDFs, ask questions, and get answers grounded in your documents with page
 
 | | |
 |---|---|
-| **Live demo** | [http://13.211.188.82:8000/](http://13.211.188.82:8000/) |
+| **Live demo** | [Live Web App (HTTPS)](nilotpal-ai.duckdns.org/citeright) |
 | **Source code** | [github.com/nilotpaldhar2004/citeright](https://github.com/nilotpaldhar2004/citeright) |
 | **Author** | Nilotpal Dhar ([@nilotpaldhar2004](https://github.com/nilotpaldhar2004)) |
 
@@ -212,5 +212,5 @@ tests/               unit tests
 
 Built by **Nilotpal Dhar** ([@nilotpaldhar2004](https://github.com/nilotpaldhar2004)), focused on Python, AI/ML and deep learning.
 
-- Live demo: [http://13.211.188.82:8000/](http://13.211.188.82:8000/)
+- **Live Demo:** [Try CiteRight Agentic RAG](https://nilotpal-ai.duckdns.org/citeright/)
 - Repository: [https://github.com/nilotpaldhar2004/citeright](https://github.com/nilotpaldhar2004/citeright)
