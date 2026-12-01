@@ -13,7 +13,7 @@
 
 **Production Hybrid Agentic RAG & Citation Engine with Cross-Encoder Reranking, Scanned-PDF OCR, and Per-Session Isolation.**
 
-[Live Demo](nilotpal-ai.duckdns.org/citeright) · [GitHub Repo](https://github.com/nilotpaldhar2004/citeright) · [API Docs](nilotpal-ai.duckdns.org/citeright/api/docs)
+[Live Demo](https://nilotpal-ai.duckdns.org/citeright/) · [GitHub Repo](https://github.com/nilotpaldhar2004/citeright) · [API Docs](https://nilotpal-ai.duckdns.org/citeright/api/docs)
 
 </div>
 
@@ -21,11 +21,11 @@ Upload PDFs, ask questions, and get answers grounded in your documents with page
 
 | | |
 |---|---|
-| **Live demo** | [Live Web App (HTTPS)](nilotpal-ai.duckdns.org/citeright) |
+| **Live demo** | [nilotpal-ai.duckdns.org/citeright](https://nilotpal-ai.duckdns.org/citeright/) |
 | **Source code** | [github.com/nilotpaldhar2004/citeright](https://github.com/nilotpaldhar2004/citeright) |
 | **Author** | Nilotpal Dhar ([@nilotpaldhar2004](https://github.com/nilotpaldhar2004)) |
 
-> **Demo note:** The live demo is served over plain HTTP from a single CPU instance. Sessions are isolated and auto-deleted after 24 hours, but please do not upload confidential documents to the public demo. For sensitive data, run CiteRight locally or in your own Docker deployment.
+> **Demo note:** The live demo is served over HTTPS via Nginx reverse proxy on a single CPU instance. Sessions are isolated and auto-deleted after 24 hours, but please do not upload confidential documents to the public demo. For sensitive data, run CiteRight locally or in your own Docker deployment.
 
 ## Highlights
 - **Native + Scanned PDF OCR Support:** text PDFs are read directly; pages with little selectable text (scans, image-embedded pages) fall back to Tesseract OCR automatically, and degrade gracefully if Tesseract is not installed.
@@ -192,7 +192,7 @@ curl -X POST localhost:8000/api/chat \
   -d '{"question":"What is the rate limit for the Standard plan?","mode":"hybrid_rerank"}'
 ```
 
-Against the live demo, replace `localhost:8000` with `13.211.188.82:8000`.
+Against the live demo, replace `http://localhost:8000` with `https://nilotpal-ai.duckdns.org/citeright`.
 
 ## Project structure
 
