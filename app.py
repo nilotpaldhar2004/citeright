@@ -155,49 +155,50 @@ INDEX_HTML = r"""<!DOCTYPE html>
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>CiteRight</title>
 <style>
 :root{--bg:#0b0f17;--panel:#121826;--panel2:#182033;--border:#243049;--text:#e6ebf5;--muted:#8b97b1;
 --accent:#6c8cff;--accent2:#35d0a0;--warn:#ffb454;--danger:#ff6b81}
 *{box-sizing:border-box}
-html,body{height:100%}
-body{margin:0;font-family:Inter,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--text);display:flex;flex-direction:column}
-header{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:14px 22px;border-bottom:1px solid var(--border);background:var(--panel)}
-.brand{display:flex;align-items:center;gap:10px;font-weight:700;font-size:18px}
-.logo{width:30px;height:30px;border-radius:9px;background:linear-gradient(135deg,var(--accent),var(--accent2));display:grid;place-items:center;color:#06101f;font-weight:800}
+html,body{min-height:100%;height:100dvh}
+body{margin:0;font-family:Inter,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--text);display:flex;flex-direction:column;overflow-x:hidden}
+header{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:12px 18px;border-bottom:1px solid var(--border);background:var(--panel);flex-shrink:0}
+.brand{display:flex;align-items:center;gap:10px;font-weight:700;font-size:17px;min-width:0}
+.logo{width:30px;height:30px;border-radius:9px;background:linear-gradient(135deg,var(--accent),var(--accent2));display:grid;place-items:center;color:#06101f;font-weight:800;flex-shrink:0}
 .brand small{color:var(--muted);font-weight:500;font-size:12px;margin-left:4px}
-.hdr-right{display:flex;align-items:center;gap:8px}
-.pill{font-size:12px;color:var(--muted);border:1px solid var(--border);border-radius:999px;padding:4px 10px;background:var(--panel2)}
+.hdr-right{display:flex;align-items:center;gap:8px;flex-shrink:0}
+.pill{font-size:11.5px;color:var(--muted);border:1px solid var(--border);border-radius:999px;padding:4px 10px;background:var(--panel2);white-space:nowrap}
+.sidebar-toggle{display:none;background:var(--panel2);border:1px solid var(--border);border-radius:9px;padding:6px 10px;font-size:12.5px;cursor:pointer;color:var(--text);font-weight:600}
 .layout{flex:1;min-height:0;display:grid;grid-template-columns:330px 1fr}
-aside{border-right:1px solid var(--border);background:var(--panel);padding:18px;overflow:auto;display:flex;flex-direction:column;gap:16px}
-h3{margin:0 0 8px;font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
-.drop{border:2px dashed var(--border);border-radius:14px;padding:22px 14px;text-align:center;color:var(--muted);cursor:pointer;transition:.15s;background:var(--panel2)}
+aside{border-right:1px solid var(--border);background:var(--panel);padding:16px;overflow-y:auto;display:flex;flex-direction:column;gap:14px}
+h3{margin:0 0 8px;font-size:11.5px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+.drop{border:2px dashed var(--border);border-radius:14px;padding:18px 14px;text-align:center;color:var(--muted);cursor:pointer;transition:.15s;background:var(--panel2)}
 .drop.over,.drop:hover{border-color:var(--accent);color:var(--text);background:#1b2540}
 .drop b{color:var(--text)}
 select,textarea,button{font:inherit;color:var(--text)}
-select{width:100%;padding:10px;border-radius:10px;border:1px solid var(--border);background:var(--panel2)}
+select{width:100%;padding:10px;border-radius:10px;border:1px solid var(--border);background:var(--panel2);font-size:16px}
 .badges{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
 .badge{font-size:12px;padding:3px 9px;border-radius:999px;border:1px solid var(--border);background:var(--panel2);color:var(--muted)}
 .badge.good{color:var(--accent2);border-color:#1e5a49}.badge.warn{color:var(--warn);border-color:#6b4d1f}.badge.bad{color:var(--danger);border-color:#6b2433}.badge.acc{color:var(--accent);border-color:#2c3f7a}
 .doc{padding:10px 12px;border:1px solid var(--border);border-radius:10px;background:var(--panel2);display:flex;flex-direction:column;gap:6px}
-.doc .n{font-size:13px;word-break:break-all}
-.btn-row{display:flex;gap:8px;margin-top:10px}
-.ghost{background:transparent;border:1px solid var(--border);border-radius:10px;padding:7px 11px;font-size:12.5px;cursor:pointer;color:var(--muted);transition:.15s}
+.doc .n{font-size:13px;word-break:break-word}
+.btn-row{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap}
+.ghost{background:transparent;border:1px solid var(--border);border-radius:10px;padding:8px 12px;font-size:13px;cursor:pointer;color:var(--muted);transition:.15s;min-height:36px}
 .ghost:hover{border-color:var(--danger);color:var(--danger)}
 .ghost.neutral:hover{border-color:var(--accent);color:var(--text)}
-.copy-btn{margin-left:auto;background:var(--panel2);border:1px solid var(--border);border-radius:8px;padding:3px 9px;font-size:12px;cursor:pointer;color:var(--muted)}
+.copy-btn{margin-left:auto;background:var(--panel2);border:1px solid var(--border);border-radius:8px;padding:4px 10px;font-size:12px;cursor:pointer;color:var(--muted)}
 .copy-btn:hover{border-color:var(--accent);color:var(--text)}
 .toast{font-size:12px;color:var(--muted);display:flex;flex-direction:column;gap:4px;margin-top:6px}
-main{display:flex;flex-direction:column;min-height:0}
-#chat{flex:1;overflow:auto;padding:22px;display:flex;flex-direction:column;gap:16px}
-.empty{margin:auto;text-align:center;color:var(--muted);max-width:500px}
-.empty h2{color:var(--text);margin:0 0 6px}
+main{display:flex;flex-direction:column;min-height:0;min-width:0}
+#chat{flex:1;overflow-y:auto;padding:18px;display:flex;flex-direction:column;gap:14px;-webkit-overflow-scrolling:touch}
+.empty{margin:auto;text-align:center;color:var(--muted);max-width:500px;padding:8px}
+.empty h2{color:var(--text);margin:0 0 6px;font-size:20px}
 .chips{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin-top:14px}
-.chip{border:1px solid var(--border);background:var(--panel2);padding:7px 12px;border-radius:999px;font-size:13px;cursor:pointer;color:var(--text)}
+.chip{border:1px solid var(--border);background:var(--panel2);padding:8px 13px;border-radius:999px;font-size:13px;cursor:pointer;color:var(--text);text-align:left}
 .chip:hover{border-color:var(--accent)}
-.msg{max-width:860px;padding:14px 18px;border-radius:14px;line-height:1.6;font-size:15px}
-.msg.user{align-self:flex-end;background:#243a7a;border-bottom-right-radius:4px}
+.msg{max-width:860px;padding:13px 16px;border-radius:14px;line-height:1.6;font-size:15px;word-wrap:break-word;overflow-wrap:anywhere}
+.msg.user{align-self:flex-end;background:#243a7a;border-bottom-right-radius:4px;max-width:88%}
 .msg.bot{align-self:flex-start;background:var(--panel);border:1px solid var(--border);border-bottom-left-radius:4px;width:100%}
 .msg.refuse{border-color:#6b4d1f}
 .ans-body ul{margin:6px 0 6px 20px;padding:0;display:flex;flex-direction:column;gap:6px}
@@ -207,7 +208,7 @@ main{display:flex;flex-direction:column;min-height:0}
 .meta{margin-top:12px}
 .cards{margin-top:12px;display:flex;flex-direction:column;gap:8px}
 details.card{border:1px solid var(--border);border-radius:10px;background:var(--panel2)}
-details.card summary{cursor:pointer;padding:9px 12px;display:flex;align-items:center;gap:10px;font-size:13px;list-style:none}
+details.card summary{cursor:pointer;padding:10px 12px;display:flex;align-items:center;gap:8px;font-size:13px;list-style:none;flex-wrap:wrap}
 details.card summary::-webkit-details-marker{display:none}
 .pg{background:#1b2a52;color:#a9bcff;border-radius:6px;padding:1px 7px;font-size:12px}
 .cf{margin-left:auto;color:var(--muted);font-size:12px}
@@ -216,27 +217,41 @@ mark{background:#6b5a14;color:#fff3c4;border-radius:3px;padding:0 2px}
 .typing{color:var(--muted);animation:pulse 1.2s infinite}
 @keyframes pulse{50%{opacity:.4}}
 .err{color:var(--danger)}
-form{display:flex;gap:10px;padding:14px 22px;border-top:1px solid var(--border);background:var(--panel)}
-textarea{flex:1;resize:none;height:52px;padding:14px;border-radius:12px;border:1px solid var(--border);background:var(--panel2)}
+form{display:flex;gap:8px;padding:10px 14px calc(10px + env(safe-area-inset-bottom));border-top:1px solid var(--border);background:var(--panel);flex-shrink:0}
+textarea{flex:1;resize:none;height:48px;min-height:48px;padding:12px;border-radius:12px;border:1px solid var(--border);background:var(--panel2);font-size:16px}
 textarea:focus,select:focus{outline:none;border-color:var(--accent)}
-#send{padding:0 22px;border:0;border-radius:12px;background:linear-gradient(135deg,var(--accent),#8a6cff);color:#fff;font-weight:600;cursor:pointer}
+#send{padding:0 18px;border:0;border-radius:12px;background:linear-gradient(135deg,var(--accent),#8a6cff);color:#fff;font-weight:600;cursor:pointer;flex-shrink:0;min-height:48px}
 #send:disabled{opacity:.5;cursor:not-allowed}
-@media(max-width:860px){.layout{grid-template-columns:1fr;grid-template-rows:auto 1fr}aside{border-right:0;border-bottom:1px solid var(--border);max-height:44vh}}
+
+@media(max-width:860px){
+  header{padding:10px 12px}
+  .brand small{display:none}
+  .sidebar-toggle{display:inline-flex;align-items:center;gap:5px}
+  .layout{display:flex;flex-direction:column;flex:1;min-height:0}
+  aside{border-right:0;border-bottom:1px solid var(--border);padding:12px;gap:12px;max-height:48dvh;flex-shrink:0}
+  aside.collapsed{display:none}
+  .drop{padding:14px 10px}
+  #chat{padding:12px;gap:12px}
+  .msg{padding:11px 13px;font-size:14.5px}
+  .empty h2{font-size:18px}
+  .chip{font-size:12.5px;padding:7px 11px}
+}
 </style>
 </head>
 <body>
 <header>
   <div class="brand"><div class="logo">C</div>CiteRight<small>Hybrid PDF Q&amp;A &amp; Citation Engine</small></div>
   <div class="hdr-right">
-    <button class="ghost neutral" id="clear-chat" title="Reset chat messages">Clear chat</button>
+    <button class="sidebar-toggle" id="toggle-docs" type="button">Docs (<span id="doc-count">0</span>)</button>
+    <button class="ghost neutral" id="clear-chat" type="button" title="Reset chat messages">Clear</button>
     <div class="pill" id="health">connecting…</div>
   </div>
 </header>
 <div class="layout">
-  <aside>
+  <aside id="sidebar">
     <section>
       <h3>Upload PDFs</h3>
-      <div class="drop" id="drop"><b>Drag &amp; drop PDFs here</b><br>or click to browse<input type="file" id="file" accept="application/pdf,.pdf" multiple hidden></div>
+      <div class="drop" id="drop"><b>Tap or drag &amp; drop PDFs here</b><br>Supports native &amp; scanned PDFs<input type="file" id="file" accept=".pdf,application/pdf" multiple hidden></div>
       <div class="toast" id="toast"></div>
     </section>
     <section>
@@ -252,25 +267,29 @@ textarea:focus,select:focus{outline:none;border-color:var(--accent)}
       <div class="badges" id="totals" style="margin-bottom:10px"></div>
       <div id="docs" style="display:flex;flex-direction:column;gap:8px"></div>
       <div class="btn-row">
-        <button class="ghost neutral" id="load-samples">Load sample docs</button>
-        <button class="ghost" id="clear">Clear all</button>
+        <button class="ghost neutral" id="load-samples" type="button">Load sample docs</button>
+        <button class="ghost" id="clear" type="button">Clear all</button>
       </div>
     </section>
   </aside>
   <main>
     <div id="chat"></div>
     <form id="form">
-      <textarea id="q" placeholder="Ask a question about your documents…  (Enter to send, Shift+Enter for a new line)"></textarea>
+      <textarea id="q" placeholder="Ask a question about your documents…"></textarea>
       <button id="send" type="submit">Send</button>
     </form>
   </main>
 </div>
 <script>
 const $ = s => document.querySelector(s);
-const chat = $('#chat'), input = $('#q'), sendBtn = $('#send'), modeSel = $('#mode');
+const chat = $('#chat'), input = $('#q'), sendBtn = $('#send'), modeSel = $('#mode'), sidebar = $('#sidebar');
 let busy = false;
 const STOP = new Set(['the','and','for','are','what','how','does','with','that','this','from','when','who','which','many','much','within','must','can','their']);
 const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+// Works both at root (/) and behind subpath (/citeright/)
+const BASE = location.pathname.replace(/\/+$/, '');
+const apiUrl = path => `${BASE}${path}`;
 
 function getSessionId(){
   let sid = localStorage.getItem('citeright_session_id');
@@ -281,6 +300,10 @@ function getSessionId(){
   return sid;
 }
 const SESSION_HEADERS = () => ({'X-Session-ID': getSessionId()});
+
+$('#toggle-docs').onclick = () => {
+  sidebar.classList.toggle('collapsed');
+};
 
 function highlight(text, q){
   const terms = [...new Set((q.toLowerCase().match(/[a-z0-9.]+/g) || []).filter(t => t.length > 2 && !STOP.has(t)))]
@@ -315,7 +338,7 @@ function addMsg(role, html, extra){
   d.innerHTML = html; chat.appendChild(d); chat.scrollTop = chat.scrollHeight; return d;
 }
 function emptyState(){
-  chat.innerHTML = '<div class="empty"><h2>Ask your documents anything</h2><div>Upload PDFs on the left (or click <b>Load sample docs</b>), then ask a question. Answers are grounded with page-level citations, and unsupported questions are refused.</div><div class="chips"></div></div>';
+  chat.innerHTML = '<div class="empty"><h2>Ask your documents anything</h2><div>Upload PDFs above (or tap <b>Load sample docs</b>), then ask a question. Answers are grounded with page-level citations, and unsupported questions are refused.</div><div class="chips"></div></div>';
   const samples = ['What is the one-time home office stipend?', 'How long are CloudTrail logs retained?', 'What is the rate limit for the Standard plan?', 'What is the parental leave policy?'];
   const box = chat.querySelector('.chips');
   samples.forEach(s => { const b = document.createElement('button'); b.type = 'button'; b.className = 'chip'; b.textContent = s; b.onclick = () => { input.value = s; send(); }; box.appendChild(b); });
@@ -335,12 +358,13 @@ function renderBot(d, q){
 async function send(){
   const q = input.value.trim();
   if(!q || busy) return;
+  if(window.innerWidth <= 860) sidebar.classList.add('collapsed');
   if(chat.querySelector('.empty')) chat.innerHTML = '';
   busy = true; sendBtn.disabled = true; input.value = '';
   addMsg('user', esc(q));
   const pending = addMsg('bot', '<span class="typing">Retrieving evidence and drafting an answer…</span>');
   try{
-    const r = await fetch('/api/chat', {
+    const r = await fetch(apiUrl('/api/chat'), {
       method:'POST',
       headers:{'Content-Type':'application/json', ...SESSION_HEADERS()},
       body: JSON.stringify({question:q, mode:modeSel.value})
@@ -358,15 +382,16 @@ async function send(){
       };
     }
   }catch(e){ pending.innerHTML = '<span class="err">' + esc(e.message) + '</span>'; }
-  finally{ busy = false; sendBtn.disabled = false; input.focus(); chat.scrollTop = chat.scrollHeight; }
+  finally{ busy = false; sendBtn.disabled = false; chat.scrollTop = chat.scrollHeight; }
 }
 function renderDocs(s){
+  $('#doc-count').textContent = s.total_documents;
   $('#totals').innerHTML = '<span class="badge acc">' + s.total_documents + ' docs</span><span class="badge acc">' + s.total_pages + ' pages</span><span class="badge acc">' + s.total_chunks + ' chunks</span>';
   $('#docs').innerHTML = s.documents.length ? s.documents.map(d => '<div class="doc"><div class="n">📄 ' + esc(d.filename) + '</div><div class="badges"><span class="badge">' + d.pages + ' pages</span><span class="badge">' + d.n_chunks + ' chunks</span></div></div>').join('') : '<div class="badge">No documents yet</div>';
 }
 async function refreshDocs(){
   try{
-    renderDocs(await (await fetch('/api/documents', {headers: SESSION_HEADERS()})).json());
+    renderDocs(await (await fetch(apiUrl('/api/documents'), {headers: SESSION_HEADERS()})).json());
   }catch(e){}
 }
 async function upload(fileList){
@@ -375,7 +400,7 @@ async function upload(fileList){
   const fd = new FormData(); files.forEach(f => fd.append('files', f));
   $('#toast').innerHTML = '<span class="typing">Indexing ' + files.length + ' file(s)…</span>';
   try{
-    const r = await fetch('/api/upload', {method:'POST', headers: SESSION_HEADERS(), body: fd});
+    const r = await fetch(apiUrl('/api/upload'), {method:'POST', headers: SESSION_HEADERS(), body: fd});
     const data = await r.json();
     if(!r.ok) throw new Error(typeof data.detail === 'string' ? data.detail : 'Upload failed');
     $('#toast').innerHTML = data.results.map(x => '<div class="' + (x.status === 'ok' ? '' : 'err') + '">' + (x.status === 'ok' ? '✓ ' : '• ') + esc(x.filename) + ': ' + esc(x.status === 'ok' ? x.pages + ' pages, ' + x.chunks + ' chunks indexed' + (x.ocr_pages ? ' (' + x.ocr_pages + ' OCR)' : '') : x.message) + '</div>').join('');
@@ -391,7 +416,7 @@ drop.addEventListener('drop', e => upload(e.dataTransfer.files));
 $('#load-samples').onclick = async () => {
   $('#toast').innerHTML = '<span class="typing">Loading sample documents…</span>';
   try{
-    const r = await fetch('/api/load-samples', {method:'POST', headers: SESSION_HEADERS()});
+    const r = await fetch(apiUrl('/api/load-samples'), {method:'POST', headers: SESSION_HEADERS()});
     const data = await r.json();
     if(!r.ok) throw new Error(data.detail || 'Failed to load samples');
     $('#toast').innerHTML = data.results.map(x => '<div>✓ ' + esc(x.filename) + ': ' + esc(x.status) + '</div>').join('');
@@ -400,14 +425,14 @@ $('#load-samples').onclick = async () => {
 };
 $('#clear').onclick = async () => {
   if(confirm('Remove all indexed documents?')){
-    renderDocs(await (await fetch('/api/documents', {method:'DELETE', headers: SESSION_HEADERS()})).json());
+    renderDocs(await (await fetch(apiUrl('/api/documents'), {method:'DELETE', headers: SESSION_HEADERS()})).json());
     $('#toast').innerHTML = '';
   }
 };
 $('#clear-chat').onclick = () => emptyState();
 $('#form').onsubmit = e => { e.preventDefault(); send(); };
 input.addEventListener('keydown', e => { if(e.key === 'Enter' && !e.shiftKey){ e.preventDefault(); send(); } });
-fetch('/health').then(r => r.json()).then(h => { $('#health').textContent = h.device.toUpperCase() + ' · ' + h.generator; }).catch(() => { $('#health').textContent = 'offline'; });
+fetch(apiUrl('/health')).then(r => r.json()).then(h => { $('#health').textContent = h.device.toUpperCase() + ' · ' + h.generator; }).catch(() => { $('#health').textContent = 'offline'; });
 emptyState(); refreshDocs();
 </script>
 </body>
